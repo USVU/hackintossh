@@ -12,7 +12,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
 #ui>*{pointer-events:auto}
 #header{position:absolute;top:0;left:0;right:0;padding:8px 16px;background:rgba(0,0,0,0.85);border-bottom:1px solid #0f0;display:flex;justify-content:space-between;align-items:center}
 #header .title{font-size:18px;font-weight:bold;letter-spacing:4px;text-shadow:0 0 10px #0f0}
-#nav-back,#nav-next{font-size:14px;cursor:pointer;user-select:none}
 #header .room-info{font-size:11px;color:#0a0}
 #header .room-info span{margin:0 12px}
 #toolbar{position:absolute;bottom:0;left:0;right:0;height:36px;background:rgba(0,0,0,0.88);border-top:1px solid #0f0;display:flex;align-items:center;padding:0 8px;gap:2px;z-index:15;overflow-x:auto}
@@ -45,7 +44,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
 #crosshair::before,#crosshair::after{content:'';position:absolute;background:#0f0}
 #crosshair::before{width:2px;height:20px;top:-10px;left:-1px}
 #crosshair::after{width:20px;height:2px;top:-1px;left:-10px}
-#photo-detail-img{max-width:100%;max-height:50vh;width:auto;height:auto;object-fit:contain;margin:8px 0;border:1px solid #0a0;background:#000}
+#photo-detail-img{max-width:100%;max-height:50vh;width:auto;height:auto;object-fit:contain;margin:8px 0;border:1px solid #0a0;background:#000;cursor:zoom-in}
 #toolbar{position:absolute;bottom:0;left:0;right:0;height:36px;background:rgba(0,0,0,0.88);border-top:1px solid #0f0;display:flex;align-items:center;padding:0 8px;gap:2px;z-index:15;overflow-x:auto}
 #toolbar .btn{background:transparent;border:1px solid #0a0;color:#0f0;padding:4px 10px;cursor:pointer;font:11px monospace;white-space:nowrap;letter-spacing:0.5px;flex-shrink:0}
 #toolbar .btn:hover{border-color:#0f0;background:rgba(0,255,0,0.1)}
@@ -62,7 +61,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
 #m-run{position:fixed;bottom:90px;right:8px;z-index:30;width:52px;height:52px;background:rgba(0,0,0,0.65);border:1px solid #0f0;color:#0f0;font:11px monospace;text-align:center;line-height:52px;border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center}
 #m-run.active{background:rgba(0,255,0,0.25)}
 @media(hover:hover)and(pointer:fine){#m-pad,#m-run{display:none}}
-#photo-detail-img{max-width:100%;max-height:50vh;width:auto;height:auto;object-fit:contain;margin:8px 0;border:1px solid #0a0;background:#000}
+#image-viewer{z-index:200;background:rgba(0,0,0,0.96)}
+#image-viewer-img{max-width:96vw;max-height:92vh;width:auto;height:auto;object-fit:contain;border:1px solid #0a0;background:#000;cursor:zoom-out}
+#image-viewer .close-btn{position:fixed;top:12px;right:12px;z-index:201;font-size:16px;background:rgba(0,0,0,0.85)}
 </style>
 </head>
 <body>
@@ -70,9 +71,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
 <div id="ui">
   <div id="header">
     <div class="title">
-      <span id="nav-back" onclick="goBack()" style="opacity:0.3">&#9664;</span>
       LIGHTKEEPERS
-      <span id="nav-next" onclick="goNext()" style="opacity:0.3">&#9654;</span>
     </div>
     <div class="room-info">
       <span id="room-id">ROOM-0000</span>
@@ -83,10 +82,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
   </div>
   <div id="crosshair"></div>
   <div id="toolbar">
-    <button class="btn" onclick="goBack()" id="tb-back" style="opacity:0.3">&#9664; BACK</button>
-    <button class="btn" onclick="goNext()" id="tb-next" style="opacity:0.3">NEXT &#9654;</button>
-    <span class="sep">|</span>
-    <button class="btn" onclick="genNewRoom()">+ NEW</button>
+    <button class="btn" onclick="genNewRoom()">+ NEW ROOM</button>
+    <button class="btn" onclick="newWorld()">NEW WORLD</button>
     <button class="btn" onclick="saveRoom(prompt('Room name:')||'untitled')">SAVE</button>
     <span class="sep">|</span>
     <button class="btn" onclick="showRooms()">ROOMS</button>
@@ -113,7 +110,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
       <p style="color:#0a0;font-size:11px;line-height:1.6;margin-bottom:4px">WASD / Arrows — Walk &nbsp;|&nbsp; Shift — Run</p>
       <p style="color:#0a0;font-size:11px;line-height:1.6;margin-bottom:4px">Right-click + drag — Look around</p>
       <p style="color:#0a0;font-size:11px;line-height:1.6;margin-bottom:4px">Left-click — Interact with doors &amp; photos</p>
-      <p style="color:#0a0;font-size:11px;line-height:1.6;margin-bottom:4px">[ ] or z x — Previous / Next room history</p>
+      <p style="color:#0a0;font-size:11px;line-height:1.6;margin-bottom:12px">Click a photo preview — View full size &nbsp;|&nbsp; DOWNLOAD — Save to disk</p>
       <p style="color:#0a0;font-size:11px;line-height:1.6;margin-bottom:12px">Walk into doors — Enter new rooms</p>
       <p style="color:#0a0;font-size:12px;line-height:1.6;margin-bottom:6px"><strong style="color:#0f0">About</strong></p>
       <p style="color:#0a0;font-size:11px;line-height:1.6;margin-bottom:4px">
@@ -146,11 +143,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
       <h2 id="photo-modal-title" style="margin:0;font-size:14px;color:#0f0;overflow-wrap:break-word;word-break:break-word;flex:1;padding-right:8px">PHOTO</h2>
       <span class="close-btn" onclick="closePhotoModal()" style="flex-shrink:0">X</span>
     </div>
-    <img id="photo-detail-img" src="" alt="">
+    <img id="photo-detail-img" src="" alt="" title="Click to view full size" onclick="openCurrentPhoto()">
     <p id="photo-modal-author"></p>
     <p id="photo-modal-desc"></p>
     <div id="photo-modal-actions"></div>
   </div>
+</div>
+<div id="image-viewer" class="modal-overlay" onclick="closeImageViewer()">
+  <span class="close-btn" onclick="closeImageViewer()">X</span>
+  <img id="image-viewer-img" src="" alt="" title="Click to close">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -225,39 +226,29 @@ var state = {
 function saveCats() { if (!_lsOk) return; setItem('lk_photoCats', JSON.stringify(state.photoCatalogues)); }
 function activePhotos() { return (state.photoCatalogues[state.activeCat] || {photos:[]}).photos; }
 var graph = { rooms: {}, conns: {} };
-var roomHist = [];
-var histIdx = -1;
 
 function saveGraph(id, cfg, phs) {
   graph.rooms[id] = { config: JSON.parse(JSON.stringify(cfg)), photos: phs.map(function(p){return Object.assign({},p);}) };
 }
-function pushHist(id) {
-  if (histIdx >= 0 && roomHist[histIdx] === id) return;
-  roomHist.splice(histIdx + 1);
-  roomHist.push(id);
-  histIdx = roomHist.length - 1;
-  navBtns();
-}
-function navBtns() {
-  var b = document.getElementById('nav-back') || document.getElementById('tb-back');
-  var n = document.getElementById('nav-next') || document.getElementById('tb-next');
-  var opacity = histIdx > 0 ? '1' : '0.3';
-  if (b) b.style.opacity = opacity;
-  opacity = histIdx < roomHist.length - 1 ? '1' : '0.3';
-  if (n) n.style.opacity = opacity;
-}
 
-function pickRoomPhotos() {
-  var pool = state.photoPool;
-  // Ensure pool is well-stocked
-  if (pool.length < 20) refillPool();
-  // Calculate available unused indices
+function unusedPoolIdx() {
   var unused = [];
-  for (var i = 0; i < pool.length; i++) {
+  for (var i = 0; i < state.photoPool.length; i++) {
     if (state.usedPoolIdx.indexOf(i) < 0) unused.push(i);
   }
-  // If running low on unused, fetch more before picking
-  if (unused.length < 8) { refillPool(); var after = state.photoPool.length; for (var i = pool.length; i < after; i++) unused.push(i); }
+  return unused;
+}
+
+async function pickRoomPhotos() {
+  // A world keeps one fixed photo set. Only NEW WORLD fetches fresh images;
+  // rooms reuse this set (and recycle it once every photo has been shown).
+  if (state.photoPool.length === 0) await refillPool();
+  var unused = unusedPoolIdx();
+  // Pool exhausted: recycle this world's photos instead of fetching new ones.
+  if (unused.length === 0) {
+    state.usedPoolIdx.length = 0;
+    unused = unusedPoolIdx();
+  }
   if (unused.length === 0) return [];
   var count = Math.min(4 + Math.floor(Math.random() * 4), unused.length);
   var shuffled = [].concat(unused);
@@ -268,40 +259,61 @@ function pickRoomPhotos() {
   var chosen = shuffled.slice(0, count);
   for (var ci = 0; ci < chosen.length; ci++) state.usedPoolIdx.push(chosen[ci]);
   return chosen.map(function(idx) {
-    return {title:pool[idx].title, author:pool[idx].author, url:pool[idx].url, description:''};
+    var p = state.photoPool[idx];
+    return {title:p.title, author:p.author, url:p.url, description:''};
   });
 }
 
-var refilling = false;
-async function refillPool() {
-  if (refilling) return;
-  refilling = true;
-  try {
-    var r = await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=random&grnnamespace=6&grnlimit=50&prop=imageinfo&iiprop=url&format=json&origin=*', {mode:'cors'});
-    if (r.ok) {
-      var d = await r.json();
-      var pages = d.query && d.query.pages;
-      if (pages) {
-        var ids = Object.keys(pages);
-        for (var i = 0; i < ids.length; i++) {
-          var p = pages[ids[i]];
-          var url = p.imageinfo && p.imageinfo[0] && p.imageinfo[0].url;
-          if (url && /\.(jpg|jpeg|png|gif|webp)$/i.test(url)) {
-            state.photoPool.push({title:p.title.replace(/^File:/,'').substring(0,40), author:'Wikimedia Commons', url:url, description:''});
+var refilling = null;
+function refillPool() {
+  // Share a single in-flight request so overlapping room transitions don't
+  // duplicate fetches or return before the pool is populated.
+  if (refilling) return refilling;
+  refilling = (async function() {
+    try {
+      // iiurlwidth asks Commons for a resized thumbnail. Using the original
+      // file (the old `url`) could mean 20+ megapixel textures per photo,
+      // which exhausts GPU memory after a few rooms.
+      // Wikimedia caches generator=random responses for an hour when the URL
+      // is identical, which made every refill return the same photos. A unique
+      // requestid bypasses the cache, and duplicate URLs are skipped below.
+      var reqId = 'lk' + Date.now() + Math.floor(Math.random() * 1000000000);
+      var r = await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=random&grnnamespace=6&grnlimit=50&prop=imageinfo&iiprop=url%7Cmime&iiurlwidth=1024&format=json&origin=*&requestid=' + reqId, {mode:'cors', cache:'no-store'});
+      if (r.ok) {
+        var d = await r.json();
+        var pages = d.query && d.query.pages;
+        if (pages) {
+          var known = {};
+          for (var k = 0; k < state.photoPool.length; k++) known[state.photoPool[k].url] = true;
+          var ids = Object.keys(pages);
+          for (var i = 0; i < ids.length; i++) {
+            var p = pages[ids[i]];
+            var ii = p.imageinfo && p.imageinfo[0];
+            if (!ii) continue;
+            var mime = ii.mime || '';
+            if (mime && !/^image\/(jpeg|png|gif|webp)$/i.test(mime)) continue;
+            var url = ii.thumburl || ii.url;
+            var path = url ? url.split('?')[0] : '';
+            if (path && /\.(jpg|jpeg|png|gif|webp)$/i.test(path) && !known[url]) {
+              known[url] = true;
+              state.photoPool.push({title:p.title.replace(/^File:/,'').substring(0,40), author:'Wikimedia Commons', url:url, description:''});
+            }
           }
         }
       }
+    } catch(e) { console.warn('Wikimedia refill failed:', e); }
+    // If still empty, add picsum fallbacks
+    if (state.photoPool.length < 4) {
+      var names = ['Cindy Sherman','Nan Goldin','Diane Arbus','Dorothea Lange','Annie Leibovitz','Sally Mann','Rinko Kawauchi','Francesca Woodman','Mickalene Thomas','Zanele Muholi','Claude Cahun','Lorna Simpson','Catherine Opie','Carrie Mae Weems','Mona Hatoum','Shirin Neshat','Sophie Calle','Lee Miller','Imogen Cunningham','Graciela Iturbide','Dayanita Singh','Rania Matar','Deana Lawson','LaToya Ruby Frazier','Marilyn Nance','Liz Johnson Artur','Poulomi Basu','Nandita Raman','Smita Sharma','Shahidul Alam'];
+      while (state.photoPool.length < 12) {
+        var ni = Math.floor(Math.random() * names.length);
+        state.photoPool.push({title:'Untitled ' + (state.photoPool.length+1), author:names[ni], url:'https://picsum.photos/seed/lk' + (Date.now() + state.photoPool.length) + '/400/300', description:'Photo by ' + names[ni]});
+      }
     }
-  } catch(e) { console.warn('Wikimedia refill failed:', e); }
-  // If still empty, add picsum fallbacks
-  if (state.photoPool.length < 4) {
-    var names = ['Cindy Sherman','Nan Goldin','Diane Arbus','Dorothea Lange','Annie Leibovitz','Sally Mann','Rinko Kawauchi','Francesca Woodman','Mickalene Thomas','Zanele Muholi','Claude Cahun','Lorna Simpson','Catherine Opie','Carrie Mae Weems','Mona Hatoum','Shirin Neshat','Sophie Calle','Lee Miller','Imogen Cunningham','Graciela Iturbide','Dayanita Singh','Rania Matar','Deana Lawson','LaToya Ruby Frazier','Marilyn Nance','Liz Johnson Artur','Poulomi Basu','Nandita Raman','Smita Sharma','Shahidul Alam'];
-    while (state.photoPool.length < 12) {
-      var ni = Math.floor(Math.random() * names.length);
-      state.photoPool.push({title:'Untitled ' + (state.photoPool.length+1), author:names[ni], url:'https://picsum.photos/seed/lk' + (Date.now() + state.photoPool.length) + '/400/300', description:'Photo by ' + names[ni]});
-    }
-  }
-  refilling = false;
+    return state.photoPool;
+  })();
+  refilling.then(function(){ refilling = null; }, function(){ refilling = null; });
+  return refilling;
 }
 
 // ============ THREE.JS ============
@@ -418,8 +430,10 @@ var WALLS = [
   {n:'f', p:[0,0,1],  r:[0,Math.PI,0]}
 ];
 
+var roomSeq = 0;
 function mkRoom(cfg, eid) {
   if (state.room) dispose(state.room);
+  var mySeq = ++roomSeq; // invalidates image loads still pending from the old room
   var g = new T.Group();
   var clicks = [];
   var phs = [];
@@ -513,8 +527,19 @@ function mkRoom(cfg, eid) {
     g.add(blb);
   }
 
-  // Photos — smart placement with no overlap
+  // Photos — smart placement with no overlap (or replay a saved layout)
   var photos = cfg.photoPool || [];
+  var assign = [];
+  var savedLayouts = cfg.photoLayouts;
+  if (savedLayouts && savedLayouts.length === photos.length) {
+    for (var li = 0; li < savedLayouts.length; li++) {
+      var L = savedLayouts[li];
+      var ldef = null;
+      for (var wj = 0; wj < wDefs.length; wj++) { if (wDefs[wj].n === L.wall) { ldef = wDefs[wj]; break; } }
+      if (!ldef) continue;
+      assign.push({def:ldef, t:L.t, idx:li, pw:L.pw, phh:L.phh, py:L.py});
+    }
+  } else {
   var phCnt = cfg.useAllPhotos ? photos.length : Math.min(Math.max(4, Math.floor(Math.random() * 6) + 2), photos.length);
   // Generate sizes first
   var phSizeData = [];
@@ -601,6 +626,7 @@ function mkRoom(cfg, eid) {
       segments.splice(bestSeg, 1);
     }
   }
+  } // end saved/fresh placement branch
   for (var i = 0; i < assign.length; i++) {
     var a = assign[i];
     var ph = photos[a.idx];
@@ -611,7 +637,7 @@ function mkRoom(cfg, eid) {
     var px, pz;
     if (def.n === 'l' || def.n === 'r') { pz = -d/2 + margin + a.t * (d - 2*margin); px = def.p[0]; }
     else { px = -w/2 + margin + a.t * (w - 2*margin); pz = def.p[2]; }
-    var py = -h/2 + phh/2 + 0.3 + Math.random() * Math.max(0.1, h - phh - 0.8);
+    var py = (a.py !== undefined && a.py !== null) ? a.py : -h/2 + phh/2 + 0.3 + Math.random() * Math.max(0.1, h - phh - 0.8);
 
     // Photo — canvas fallback with green border, then real image loads on top
     var pcv = document.createElement('canvas');
@@ -639,12 +665,30 @@ function mkRoom(cfg, eid) {
     // Load real image as texture replacement
     if (ph.url) {
       (function(mat, mesh, pw, phh, url) {
-        function applyTex(img) {
-          var tex = new T.Texture(img);
+        function applyTex(src) {
+          // Room was replaced while this image was loading; don't apply.
+          if (mySeq !== roomSeq) return;
+          var srcW = src.naturalWidth || src.width;
+          var srcH = src.naturalHeight || src.height;
+          if (!srcW || !srcH) return;
+          // Extra safeguard: downscale abnormally large images so a single
+          // photo can never blow up GPU memory.
+          var maxTex = 1024;
+          if (srcW > maxTex) {
+            var c = document.createElement('canvas');
+            c.width = maxTex;
+            c.height = Math.max(1, Math.round(srcH * (maxTex / srcW)));
+            c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+            src = c;
+            srcW = c.width; srcH = c.height;
+          }
+          var tex = new T.Texture(src);
           tex.needsUpdate = true;
+          var oldMap = mat.map;
           mat.map = tex;
           mat.needsUpdate = true;
-          var aspect = img.naturalWidth / img.naturalHeight;
+          if (oldMap && oldMap !== tex && oldMap.dispose) oldMap.dispose();
+          var aspect = srcW / srcH;
           var planeAspect = pw / phh;
           if (aspect > planeAspect) {
             mesh.scale.x = 1;
@@ -657,12 +701,14 @@ function mkRoom(cfg, eid) {
         // Primary: crossOrigin (works on most browsers)
         var img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = function() { applyTex(img); };
+        img.onload = function() { if (mySeq === roomSeq) applyTex(img); };
         img.onerror = function() {
+          if (mySeq !== roomSeq) return;
           // Fallback: load without crossOrigin, draw to canvas, use canvas as texture
           // (bypasses CORS for WebGL on some mobile browsers)
           var raw = new Image();
           raw.onload = function() {
+            if (mySeq !== roomSeq) return;
             try {
               var c = document.createElement('canvas');
               c.width = raw.naturalWidth;
@@ -703,8 +749,11 @@ function mkRoom(cfg, eid) {
     g.add(lbl);
     lbls.push(lbl);
 
-    phs.push(Object.assign({}, ph, {w:pw, h:phh}));
+    phs.push(Object.assign({}, ph, {w:pw, h:phh, wall:def.n, t:a.t, py:py}));
   }
+
+  // Remember exact photo placement so revisiting this room restores it.
+  cfg.photoLayouts = phs.map(function(p){ return {wall:p.wall, t:p.t, pw:p.w, phh:p.h, py:p.py}; });
 
   var rid = eid || ('R-' + String(state.roomIdC++).padStart(4,'0'));
   if (!eid) setItem('lk_roomCnt', String(state.roomIdC));
@@ -712,20 +761,35 @@ function mkRoom(cfg, eid) {
   scene.add(g);
   state.room = rm;
   saveGraph(rid, cfg, phs);
-  pushHist(rid);
   updInfo(rm);
   return rm;
 }
 
+// Release every GPU resource owned by a room. Textures were previously
+// leaked (including all label sprites), which eventually exhausted WebGL
+// memory and made photos stop rendering after a few rooms.
+function disposeTexture(m) {
+  if (!m) return;
+  var keys = ['map','lightMap','aoMap','emissiveMap','bumpMap','normalMap','alphaMap','specularMap','displacementMap','envMap'];
+  for (var i = 0; i < keys.length; i++) {
+    var t = m[keys[i]];
+    if (t && t.dispose) t.dispose();
+  }
+  m.dispose();
+}
 function dispose(r) {
+  if (!r || !r.group) return;
   scene.remove(r.group);
   r.group.traverse(function(c) {
-    if (c.isMesh) {
-      c.geometry && c.geometry.dispose();
-      if (Array.isArray(c.material)) c.material.forEach(function(m){m.dispose();});
-      else if (c.material) c.material.dispose();
+    if (c.geometry) c.geometry.dispose();
+    if (Array.isArray(c.material)) {
+      for (var i = 0; i < c.material.length; i++) disposeTexture(c.material[i]);
+    } else if (c.material) {
+      disposeTexture(c.material);
     }
   });
+  if (r.group.clear) r.group.clear();
+  r.group = null;
 }
 
 function updInfo(r) {
@@ -818,12 +882,14 @@ async function enterDoor(di) {
       return;
     }
     var cfg = genCfg();
-    cfg.photoPool = pickRoomPhotos();
+    cfg.photoPool = await pickRoomPhotos();
     doorCooldown = 0.6;
     await mkRoom(cfg);
     var nid = state.room.id;
     var bdi = Math.floor(Math.random() * Math.max(1, cfg.doorWalls.length));
-    // Save back-connection only, forward is always fresh
+    // Persist both directions so revisiting a door returns to this room
+    // instead of generating a brand-new one.
+    graph.conns[ck] = {targetRoomId:nid, targetDoorIdx:bdi};
     graph.conns[nid + ':' + bdi] = {targetRoomId:curId, targetDoorIdx:di};
     var backDoor = state.room.doorData[bdi];
     if (backDoor) { var p2 = getDoorWorldPos(cfg.w, cfg.d, cfg.h, backDoor); fp.set(p2.x, -cfg.h/2+1.6, p2.z); setYawToCenter(backDoor); }
@@ -864,6 +930,8 @@ async function goRoom(id, trans) {
   var data = graph.rooms[id];
   var cfg = genCfg(data.photos);
   cfg.photoPool = data.photos;
+  cfg.useAllPhotos = true;
+  if (data.config.photoLayouts && data.config.photoLayouts.length === data.photos.length) cfg.photoLayouts = data.config.photoLayouts;
   cfg.w = data.config.w; cfg.d = data.config.d; cfg.h = data.config.h;
   cfg.wallColor = data.config.wallColor; cfg.floorColor = data.config.floorColor; cfg.ceilColor = data.config.ceilColor;
   cfg.doorWalls = data.config.doorWalls;
@@ -873,27 +941,44 @@ async function goRoom(id, trans) {
   if (trans !== false) await unfade(300);
 }
 
-function goBack() {
-  if (histIdx <= 0 || state.trans) return;
-  histIdx--;
-  state.trans = true;
-  goRoom(roomHist[histIdx]).then(function() { state.trans = false; navBtns(); });
-}
-function goNext() {
-  if (histIdx >= roomHist.length - 1 || state.trans) return;
-  histIdx++;
-  state.trans = true;
-  goRoom(roomHist[histIdx]).then(function() { state.trans = false; navBtns(); });
-}
+
 
 function genNewRoom() {
   if (state.trans) return;
   state.trans = true;
   fade(300).then(function() {
     var cfg = genCfg();
-    cfg.photoPool = pickRoomPhotos();
-    return mkRoom(cfg);
+    return pickRoomPhotos().then(function(photos) {
+      cfg.photoPool = photos;
+      return mkRoom(cfg);
+    });
   }).then(function() { resetCam(); return unfade(300); }).then(function() { state.trans = false; });
+}
+
+// Start over: discard the explored room graph/history and generate a fresh
+// starting room. Saved rooms and photo catalogues are left untouched.
+async function newWorld() {
+  if (state.trans) return;
+  state.trans = true;
+  try {
+    await fade(300);
+    // Start with a genuinely fresh photo pool; otherwise NEW WORLD would just
+    // reshuffle images from the previous world.
+    state.photoPool.length = 0;
+    state.usedPoolIdx.length = 0;
+    var cfg = genCfg();
+    cfg.photoPool = await pickRoomPhotos();
+    graph = { rooms: {}, conns: {} };
+    await mkRoom(cfg);
+    resetCam();
+    toast('New world generated. Explore.');
+    await unfade(300);
+  } catch(e) {
+    toast('New world error: ' + e.message, 'error');
+    console.error(e);
+    await unfade(100);
+  }
+  state.trans = false;
 }
 
 // ============ FADE ============
@@ -927,6 +1012,75 @@ function unfade(ms) {
   });
 }
 
+// ============ PHOTO VIEW / DOWNLOAD ============
+// Wikimedia thumbs look like .../thumb/a/ab/File.jpg/1280px-File.jpg;
+// derive the original file URL from them when possible.
+function fullImageUrl(url) {
+  if (!url) return '';
+  var clean = url.split('?')[0];
+  var wm = clean.match(/^https?:\/\/(?:thumb|upload)\.wikimedia\.org(\/wikipedia\/[^/]+\/)thumb\/(.+)\/[^/]+$/);
+  if (wm) return 'https://upload.wikimedia.org' + wm[1] + wm[2];
+  // Picsum fallback images are tiny; request a larger render.
+  if (/^https?:\/\/picsum\.photos\/.*\/\d+\/\d+$/.test(clean)) {
+    return clean.replace(/\/\d+\/\d+$/, '/1200/900');
+  }
+  return url;
+}
+
+function openFullImage(url, fallback) {
+  if (!url && !fallback) return;
+  var img = document.getElementById('image-viewer-img');
+  img.onerror = function() {
+    if (fallback && img.getAttribute('src') !== fallback) img.src = fallback;
+    img.onerror = null;
+  };
+  img.src = url || fallback;
+  document.getElementById('image-viewer').classList.add('active');
+}
+function closeImageViewer() {
+  var viewer = document.getElementById('image-viewer');
+  var img = document.getElementById('image-viewer-img');
+  if (viewer) viewer.classList.remove('active');
+  if (img) { img.onerror = null; img.removeAttribute('src'); }
+}
+function openCurrentPhoto() {
+  var p = state.curPhoto;
+  var src = p ? p.url : document.getElementById('photo-detail-img').src;
+  openFullImage(src ? fullImageUrl(src) : '', src);
+}
+
+function downloadPhoto(url, title) {
+  if (!url) { toast('No image to download.', 'warning'); return; }
+  var full = fullImageUrl(url);
+  var extM = full.split('?')[0].match(/\.(jpg|jpeg|png|gif|webp)$/i);
+  var ext = extM ? extM[1].toLowerCase() : 'jpg';
+  var base = String(title || 'photo').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().substring(0, 80) || 'photo';
+  var filename = base + '.' + ext;
+  toast('Preparing download...', 'info');
+  fetch(full, {mode:'cors'}).then(function(res) {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.blob();
+  }).then(function(blob) {
+    var obj = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = obj;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(obj); }, 10000);
+    toast('Downloaded "' + filename + '".');
+  }).catch(function(e) {
+    console.warn('Download failed:', e);
+    window.open(full, '_blank', 'noopener');
+    toast('Direct download blocked; opened image in a new tab.', 'warning');
+  });
+}
+window.dlPh = function() {
+  if (!state.curPhoto) return;
+  downloadPhoto(state.curPhoto.url, state.curPhoto.title);
+};
+
 // ============ PHOTO/SAVE ============
 function showPhoto(idx) {
   var data = state.room && state.room.photoData[idx];
@@ -936,7 +1090,7 @@ function showPhoto(idx) {
   document.getElementById('photo-detail-img').src = data.url || '';
   document.getElementById('photo-modal-author').textContent = 'By: ' + (data.author || '');
   document.getElementById('photo-modal-desc').textContent = (data.description || '').substring(0, 200);
-  document.getElementById('photo-modal-actions').innerHTML = '<button class="btn" onclick="svPh()">SAVE TO CATALOGUE</button><button class="btn" onclick="clPh()">CLOSE</button>';
+  document.getElementById('photo-modal-actions').innerHTML = '<button class="btn" onclick="svPh()">SAVE TO CATALOGUE</button><button class="btn" onclick="dlPh()">DOWNLOAD</button><button class="btn" onclick="clPh()">CLOSE</button>';
   document.getElementById('photo-modal').classList.add('active');
 }
 window.closePhotoModal = window.clPh = function() { document.getElementById('photo-modal').classList.remove('active'); state.curPhoto = null; };
@@ -966,7 +1120,7 @@ function saveRoom(name) {
     var e = {
       id:r.id, name:name||r.id, timestamp:Date.now(), thumbnail:tn,
       config:{w:r.config.w,d:r.config.d,h:r.config.h,wallColor:r.config.wallColor,floorColor:r.config.floorColor,ceilColor:r.config.ceilColor,doorWalls:r.config.doorWalls,lights:r.config.lights,ambientColor:r.config.ambientColor,ambientIntensity:r.config.ambientIntensity},
-      photos:r.photoData.map(function(p){return {title:p.title,author:p.author,url:p.url,description:p.description,w:p.w,h:p.h};})
+      photos:r.photoData.map(function(p){return {title:p.title,author:p.author,url:p.url,description:p.description,w:p.w,h:p.h,wall:p.wall,t:p.t,py:p.py};})
     };
     state.rooms.push(e);
     if (state.rooms.length > 100) state.rooms.shift();
@@ -982,6 +1136,11 @@ async function loadRoom(idx) {
   state.trans = true;
   await fade(300);
   var cfg = Object.assign({}, e.config, {photoPool:e.photos.map(function(p){return {title:p.title,author:p.author,url:p.url,description:p.description||''};})});
+  cfg.useAllPhotos = true;
+  var layouts = e.photos.map(function(p){
+    return (p.wall && p.t !== undefined && p.py !== undefined && p.w && p.h) ? {wall:p.wall, t:p.t, pw:p.w, phh:p.h, py:p.py} : null;
+  });
+  if (layouts.length && layouts.indexOf(null) < 0) cfg.photoLayouts = layouts;
   await mkRoom(cfg);
   resetCam();
   toast('Loaded room "' + e.name + '".');
@@ -1139,11 +1298,12 @@ window.movePh = function(idx) {
 window.vwPh = function(i) {
   var ap = activePhotos();
   var p = ap[i]; if (!p) return;
+  state.curPhoto = Object.assign({}, p);
   document.getElementById('photo-modal-title').textContent = '[PHOTO] ' + p.title;
   document.getElementById('photo-detail-img').src = p.url || '';
   document.getElementById('photo-modal-author').textContent = 'By: ' + p.author;
   document.getElementById('photo-modal-desc').textContent = (p.description||'').substring(0,200);
-  document.getElementById('photo-modal-actions').innerHTML = '<button class="btn" onclick="clPh()">CLOSE</button><button class="btn" onclick="movePh(' + i + ')">MOVE</button>';
+  document.getElementById('photo-modal-actions').innerHTML = '<button class="btn" onclick="dlPh()">DOWNLOAD</button><button class="btn" onclick="clPh()">CLOSE</button><button class="btn" onclick="movePh(' + i + ')">MOVE</button>';
   document.getElementById('photo-modal').classList.add('active');
 };
 window.closeCatalogueModal = function() { document.getElementById('catalogue-modal').classList.remove('active'); };
@@ -1226,10 +1386,11 @@ function importData(file) {
 
 // ============ KEYBOARD SHORTCUTS ============
 document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') { document.querySelectorAll('.modal-overlay.active').forEach(function(m){m.classList.remove('active');}); }
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.active').forEach(function(m){m.classList.remove('active');});
+    closeImageViewer();
+  }
   if (!locked && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (e.key === '[' || e.key === 'z') { e.preventDefault(); goBack(); }
-    if (e.key === ']' || e.key === 'x') { e.preventDefault(); goNext(); }
     if (e.key === '?') { openHelp(); }
   }
 });
@@ -1325,7 +1486,7 @@ async function init() {
     toast('Fetching images from Wikimedia Commons...', 'info');
     await refillPool();
     toast('Pool has ' + state.photoPool.length + ' images.', 'info');
-    var cfg = genCfg(pickRoomPhotos());
+    var cfg = genCfg(await pickRoomPhotos());
     await mkRoom(cfg);
     resetCam();
     toast('Ready. Explore the galleries.');
